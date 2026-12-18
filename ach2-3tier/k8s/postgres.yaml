@@ -6,6 +6,7 @@ stringData:
   POSTGRES_USER: app
   POSTGRES_PASSWORD: apppass
   POSTGRES_DB: appdb
+  DATABASE_URL: postgresql://app:apppass@postgres:5432/appdb
 ---
 apiVersion: apps/v1
 kind: Deployment
