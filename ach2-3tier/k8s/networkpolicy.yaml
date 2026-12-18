@@ -1,5 +1,14 @@
-# Least-privilege ingress: postgres only reachable from the app pods.
-# The app tier stays open — it is the public edge (NodePort/traefik/probes).
+# Default-deny ingress for the namespace, then allow per-tier.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# Postgres: only the app pods may connect.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -18,3 +27,19 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+---
+# App: public edge — NodePort/traefik/kubelet probes arrive as node traffic.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: increment-api-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: increment-api
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8000
