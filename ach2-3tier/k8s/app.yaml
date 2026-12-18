@@ -16,7 +16,15 @@ spec:
       containers:
         - name: api
           image: mu09mprotonme/increment-api:1.0
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           env:
+            - name: UV_CACHE_DIR
+              value: /tmp/uv-cache
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
