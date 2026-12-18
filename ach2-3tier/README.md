@@ -28,8 +28,8 @@ Config is env-only: `DATABASE_URL`, `DB_RETRY_SEC`.
 ## Deploy
 
 ```
-docker build -t merma1509/increment-api:1.0 .
-docker push merma1509/increment-api:1.0
+docker build -t mu09mprotonme/increment-api:1.0 .
+docker push mu09mprotonme/increment-api:1.0
 
 kubectl create namespace student-14
 kubectl -n student-14 apply -f k8s/postgres.yaml -f k8s/app.yaml

@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: merma1509/increment-api:1.0
+          image: mu09mprotonme/increment-api:1.0
           env:
             - name: DATABASE_URL
               valueFrom:
