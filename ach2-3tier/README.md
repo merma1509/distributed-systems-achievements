@@ -40,5 +40,12 @@ curl -X POST http://<cluster-ip>/increment \
      -H 'Content-Type: application/json' -d '{"number":5}'
 ```
 
+## Load test
+
+```
+URL=http://<cluster-ip>/increment MIN=1 MAX=10000 WORKERS=32 \
+  python3 tools/load.py | sort | uniq -d | wc -l
+```
+
 Python deps are managed with uv (`pyproject.toml`/`uv.lock`);
 `uv sync` for a local venv, the Dockerfile does the same in-image.
