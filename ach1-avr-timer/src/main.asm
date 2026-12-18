@@ -61,6 +61,7 @@
 
 ; ------------------------- Память ------------------------------------
 .dseg
+.org    SRAM_START                        ; иначе метки попадают на регистры/I/O
 t1_interval:    .byte 2                   ; мс, период Timer1
 t2_interval:    .byte 2                   ; мс, период Timer2
 t1_cnt:         .byte 2                   ; остаток мс до срабатывания
@@ -210,6 +211,9 @@ TIMER1_ISR:
         push    ZL
         push    ZH
         push    arg
+        push    r22
+        push    XL
+        push    XH
         lds     tmp, t1_cnt
         lds     tmp2, t1_cnt+1
         subi    tmp, 1
@@ -224,15 +228,18 @@ TIMER1_ISR:
         sts     t1_cnt, tmp
         sts     t1_cnt+1, tmp2
         ; enqueue строки
-        ldi     ZL, low(str1_buf)
-        ldi     ZH, high(str1_buf)
-        lds     tmp3, str1_len
+        ldi     XL, low(str1_buf)
+        ldi     XH, high(str1_buf)
+        lds     r22, str1_len
 T1_PUSH:
-        ld      arg, Z+
+        ld      arg, X+
         rcall   tx_push
-        dec     tmp3
+        dec     r22
         brne    T1_PUSH
 T1_DONE:
+        pop     XH
+        pop     XL
+        pop     r22
         pop     arg
         pop     ZH
         pop     ZL
@@ -255,6 +262,9 @@ TIMER2_ISR:
         push    ZL
         push    ZH
         push    arg
+        push    r22
+        push    XL
+        push    XH
         lds     tmp, t2_cnt
         lds     tmp2, t2_cnt+1
         subi    tmp, 1
@@ -267,15 +277,18 @@ TIMER2_ISR:
         lds     tmp2, t2_interval+1
         sts     t2_cnt, tmp
         sts     t2_cnt+1, tmp2
-        ldi     ZL, low(str2_buf)
-        ldi     ZH, high(str2_buf)
-        lds     tmp3, str2_len
+        ldi     XL, low(str2_buf)
+        ldi     XH, high(str2_buf)
+        lds     r22, str2_len
 T2_PUSH:
-        ld      arg, Z+
+        ld      arg, X+
         rcall   tx_push
-        dec     tmp3
+        dec     r22
         brne    T2_PUSH
 T2_DONE:
+        pop     XH
+        pop     XL
+        pop     r22
         pop     arg
         pop     ZH
         pop     ZL
@@ -294,8 +307,34 @@ T2_DONE:
 tx_push:
         in      tmp2, SREG
         cli
+        ; kick: если передатчик свободен и очередь не пуста — выдать байт
         lds     tmp3, tx_head
         lds     tmp4, tx_tail
+        cp      tmp3, tmp4
+        breq    TXP_INS                   ; очередь пуста — кикать нечего
+        sbis    UCSRA, UDRE
+        rjmp    TXP_INS                   ; передатчик занят — ждёт UDRE ISR
+        ldi     ZL, low(tx_buf)
+        ldi     ZH, high(tx_buf)
+        add     ZL, tmp4
+        clr     tmp3
+        adc     ZH, tmp3
+        ld      tmp3, Z
+        out     UDR, tmp3                 ; buf[tail] -> UDR
+        inc     tmp4
+        andi    tmp4, TXBUF_LEN-1
+        sts     tx_tail, tmp4
+TXP_INS:
+        ; вставить arg: короткий путь — очередь пуста и передатчик свободен
+        lds     tmp3, tx_head
+        lds     tmp4, tx_tail
+        cp      tmp3, tmp4
+        brne    TXP_QUE
+        sbis    UCSRA, UDRE
+        rjmp    TXP_QUE
+        out     UDR, arg                  ; сразу в UDR, без буфера
+        rjmp    TXP_UDRIE
+TXP_QUE:
         inc     tmp3
         andi    tmp3, TXBUF_LEN-1
         cp      tmp3, tmp4
@@ -310,6 +349,7 @@ tx_push:
         inc     tmp3
         andi    tmp3, TXBUF_LEN-1
         sts     tx_head, tmp3
+TXP_UDRIE:
         in      tmp3, UCSRB
         ori     tmp3, (1<<UDRIE)          ; включить прерывание UDRE
         out     UCSRB, tmp3
@@ -729,18 +769,20 @@ feasible2:
         push    r22
         push    r23
         ; --- lhs = interval * BAUD ---
+        push    tmp2                      ; tmp2=r17=m16rH — вход mul16, сохранить len
         mov     m16rL, r24
         mov     m16rH, r25
         ldi     m16sL, low(BAUD)
         ldi     m16sH, high(BAUD)
         rcall   mul16                     ; -> r23:r22:r21:r20
+        pop     tmp2                      ; восстановить len
         push    r20                       ; сохранить lhs на стек
         push    r21
         push    r22
         push    r23
         ; --- rhs = len * 10000 ---
-        mov     m16rL, tmp2               ; tmp2 -> r16 (tmp2=r17 ещё жив)
-        clr     m16rH                     ; m16rH=r17=tmp2 обнуляем ПОСЛЕ копии
+        mov     m16rL, tmp2               ; tmp2 -> r16
+        clr     m16rH
         ldi     m16sL, low(10000)
         ldi     m16sH, high(10000)
         rcall   mul16                     ; -> r23:r22:r21:r20 = rhs
@@ -767,7 +809,7 @@ FS_OUT:
         pop     r19
         pop     r18
         pop     r17
-        pop     r16
+        pop     r0                        ; tmp=r16 — возвращаемое значение, не восстанавливаем
         ret
 
 ; =====================================================================
@@ -778,6 +820,7 @@ FS_OUT:
 mul16:
         push    tmp
         push    tmp2
+        push    r24
         clr     mres2
         clr     mres3
         mul     m16rL, m16sL
@@ -787,12 +830,13 @@ mul16:
         mul     m16rH, m16sL
         add     mres1, r0
         adc     mres2, r1
-        clr     tmp
-        adc     mres3, tmp
+        clr     r24
+        adc     mres3, r24
         mul     m16rL, m16sH
         add     mres1, r0
         adc     mres2, r1
-        adc     mres3, tmp
+        adc     mres3, r24
+        pop     r24
         pop     tmp2
         pop     tmp
         ret
