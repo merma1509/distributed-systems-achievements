@@ -1,5 +1,6 @@
 # local ops files (VPN creds, kubeconfig) — never commit
-_local/
+_local/*
+!_local/.env.example
 
 # ach1 build output
 *.hex
