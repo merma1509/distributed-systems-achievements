@@ -1,3 +1,4 @@
+# Namespace: student-14  (created separately, applied with -n student-14)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,10 +15,13 @@ spec:
     spec:
       containers:
         - name: api
-          image: DOCKERHUB_USER/increment-api:1.0
+          image: merma1509/increment-api:1.0
           env:
             - name: DATABASE_URL
-              value: postgresql://app:apppass@postgres:5432/appdb
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: DATABASE_URL
           ports:
             - containerPort: 8000
           readinessProbe:
@@ -44,8 +48,7 @@ metadata:
   name: increment-api
 spec:
   rules:
-    - host: student-XX.CLUSTER_DOMAIN
-      http:
+    - http:
         paths:
           - path: /
             pathType: Prefix
