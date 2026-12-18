@@ -28,6 +28,8 @@ def post(n):
             body = r.read().decode()
     except urllib.error.HTTPError as e:
         body = e.read().decode()
+    except Exception as e:
+        return json.dumps({"error": str(e)})
     return body.strip()
 
 
