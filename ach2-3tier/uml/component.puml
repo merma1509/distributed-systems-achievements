@@ -1,0 +1,33 @@
+@startuml
+title Achievement #2 - Component diagram: CLIENT - WEB-SERVER - APP-SERVER - DB
+
+skinparam componentStyle uml2
+skinparam linetype ortho
+top to bottom direction
+
+actor "Клиент\n(curl / браузер)" as user
+
+package "WEB-SERVER" {
+  [Nginx / Ingress\nмаршрутизация] as web
+}
+
+package "APP-SERVER" {
+  [Increment API\nFastAPI :8000] as api
+  [Валидатор:\nn - натуральное?\nдубликат? n-1?] as validator
+  [Логгер] as logger
+}
+
+package "DATABASE" {
+  database "PostgreSQL\ntab. processed_numbers\n(number PK UNIQUE)" as db
+}
+
+note right of logger : ERROR -> stdout\n(дубликат / gap)
+
+user --> web : POST /increment\n{number: n}
+web --> api : forward
+api --> validator : проверка n
+validator --> api : ok / исключение
+validator ..> logger : лог ошибки
+api -left-> db : SELECT EXISTS\nINSERT n
+api ..> user : 200 {result: n+1}\n409 {error}
+@enduml

@@ -1,0 +1,36 @@
+@startuml
+title Achievement #2 - Sequence diagram: POST /increment
+
+actor Клиент as C
+participant "WEB-SERVER\nNginx/Ingress" as W
+participant "APP-SERVER\nFastAPI" as A
+database "DATABASE\nPostgreSQL" as D
+
+== Успешный запрос ==
+C -> W : POST /increment {number: n}
+W -> A : forward
+A -> D : SELECT EXISTS(n)
+D --> A : false
+A -> D : INSERT n
+D --> A : ok
+A --> W : 200 {result: n+1}
+W --> C : 200 {result: n+1}
+
+== Исключение 1: число уже обрабатывалось ==
+C -> W : POST /increment {number: n}
+W -> A : forward
+A -> D : SELECT EXISTS(n)
+D --> A : true
+A -> A : log ERROR -> stdout:\n"duplicate number n"
+A --> W : 409 {error: "number already processed"}
+W --> C : 409 {error}
+
+== Исключение 2: n на 1 меньше обработанного ==
+C -> W : POST /increment {number: n}
+W -> A : forward
+A -> D : SELECT EXISTS(n+1)
+D --> A : true
+A -> A : log ERROR -> stdout:\n"gap number n (n+1 processed)"
+A --> W : 409 {error: "n is 1 less than a processed number"}
+W --> C : 409 {error}
+@enduml
