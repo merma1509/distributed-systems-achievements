@@ -33,17 +33,20 @@ docker push mu09mprotonme/increment-api:1.0
 
 kubectl create namespace student-14
 kubectl -n student-14 apply -f k8s/postgres.yaml -f k8s/app.yaml
-kubectl -n student-14 get pods,svc,ing
+kubectl -n student-14 get pods,svc,ing -o wide   # note NodePort + pod's node
 
-# check (ingress answers on any host):
-curl -X POST http://<cluster-ip>/increment \
+# check (NodePort on the node that runs the pod):
+curl -X POST http://<node-ip>:<nodeport>/increment \
      -H 'Content-Type: application/json' -d '{"number":5}'
 ```
+
+Deployed on the class cluster at `172.16.2.43:31583` (node-04) —
+`5->6`, duplicate and `n-1` return 409 and log to stdout.
 
 ## Load test
 
 ```
-URL=http://<cluster-ip>/increment MIN=1 MAX=10000 WORKERS=32 \
+URL=http://<node-ip>:<nodeport>/increment MIN=1 MAX=10000 WORKERS=32 \
   python3 tools/load.py | sort | uniq -d | wc -l
 ```
 
