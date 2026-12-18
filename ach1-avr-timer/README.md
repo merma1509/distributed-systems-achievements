@@ -42,5 +42,17 @@ make flash PORT=/dev/ttyUSB0                # avrdude, arduino bootloader
 `F_CPU` in `src/main.asm` is 16 MHz — change it for internal RC (1 MHz)
 and rebuild; UBRR and the tick rate follow automatically.
 
+## Simulating
+
+`sim/run.c` is a small simavr harness — prints USART output and can
+feed RX commands at 9600-baud pace. On Linux:
+
+```
+sudo apt install simavr libsimavr-dev
+make sim MS=5000                                  # watch ping/pong
+make sim-cmd                                      # sends T1=2000, RST
+./sim/run main.hex --ms 6000 --rx "STR1=beep"     # custom commands
+```
+
 Layout: `src/main.asm` — firmware, `includes/m8def.inc` — ATmega8
 register definitions.
