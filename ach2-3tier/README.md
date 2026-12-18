@@ -28,11 +28,16 @@ Config is env-only: `DATABASE_URL`, `DB_RETRY_SEC`.
 ## Deploy
 
 ```
-docker build -t <user>/increment-api:1.0 .
-docker push <user>/increment-api:1.0
+docker build -t merma1509/increment-api:1.0 .
+docker push merma1509/increment-api:1.0
 
-# fill in image + host in k8s/app.yaml, then:
-kubectl -n student-<NN> apply -f k8s/postgres.yaml -f k8s/app.yaml
+kubectl create namespace student-14
+kubectl -n student-14 apply -f k8s/postgres.yaml -f k8s/app.yaml
+kubectl -n student-14 get pods,svc,ing
+
+# check (ingress answers on any host):
+curl -X POST http://<cluster-ip>/increment \
+     -H 'Content-Type: application/json' -d '{"number":5}'
 ```
 
 Python deps are managed with uv (`pyproject.toml`/`uv.lock`);
