@@ -32,7 +32,7 @@ docker build -t mu09mprotonme/increment-api:1.0 .
 docker push mu09mprotonme/increment-api:1.0
 
 kubectl create namespace student-14
-kubectl -n student-14 apply -f k8s/postgres.yaml -f k8s/app.yaml
+kubectl -n student-14 apply -f k8s/
 kubectl -n student-14 get pods,svc,ing -o wide   # note NodePort + pod's node
 
 # check (NodePort on the node that runs the pod):
