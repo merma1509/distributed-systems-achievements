@@ -18,3 +18,4 @@ __pycache__/
 
 # simavr runner binary
 ach1-avr-timer/sim/run
+DEMO.md
